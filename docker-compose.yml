@@ -1,0 +1,53 @@
+networks:
+  default-network:
+    driver: bridge
+
+services:
+  oracle-xe:
+    container_name: ${COMPOSE_PROJECT_NAME}-oracle-xe
+    image: container-registry.oracle.com/database/express:21.3.0-xe
+    environment:
+      - ORACLE_PWD=${ORACLE_PWD}
+      - ORACLE_CHARACTERSET=AL32UTF8
+    ports:
+      - "1521:1521"    # Oracle listener
+      - "5500:5500"    # Oracle Enterprise Manager
+    volumes:
+      - ${PWD}/containers/oracle/opt/oracle/oradata:/opt/oracle/oradata
+      - ${PWD}/containers/oracle/opt/oracle/backup:/opt/oracle/backup
+    shm_size: 1gb
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - default-network
+  
+  rabbitmq:
+    container_name: ${COMPOSE_PROJECT_NAME}-rabbitmq
+    image: rabbitmq:3.13-management
+    environment:
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_DEFAULT_USER}
+      - RABBITMQ_DEFAULT_PASSWORD=${RABBITMQ_DEFAULT_PASSWORD}
+    ports:
+      - "15672:15672"
+      - "5672:5672"
+    volumes:
+      - ${PWD}/containers/rabbitmq/var/lib/rabbitmq/:/var/lib/rabbitmq/
+      - ${PWD}/containers/rabbitmq/var/log/rabbitmq/:/var/log/rabbitmq/
+    networks:
+      - default-network
+  
+  debezium:
+    container_name: ${COMPOSE_PROJECT_NAME}-debezium
+    image: debezium/server:2.5
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./debezium.properties:/debezium/conf/application.properties:readonly
+      - ./ojdbc11.jar:/debezium/lib/ojdbc11.jar:z
+      - ${PWD}/containers/debezium/debezium-data/:/debezium-data/
+    networks:
+      - default-network

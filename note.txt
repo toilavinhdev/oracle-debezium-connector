@@ -1,0 +1,184 @@
+ALTER DATABASE ADD SUPPLEMENTAL LOG DATA;
+
+ALTER DATABASE ADD SUPPLEMENTAL LOG DATA (PRIMARY KEY) COLUMNS;
+
+ALTER DATABASE FORCE LOGGING;
+
+SELECT log_mode FROM v$database; -- NOARCHIVELOG
+
+
+
+
+alter session set "_ORACLE_SCRIPT"=true;
+
+CREATE USER epic_debezium IDENTIFIED BY "eAdmin#999";
+
+GRANT CONNECT, RESOURCE TO epic_debezium;
+
+
+
+
+SELECT * FROM ALL_OBJECTS WHERE OBJECT_NAME = 'DBMS_LOGMNR';
+
+GRANT SELECT ON ECOMMERCE.PRODUCT TO epic_debezium;
+
+--
+GRANT EXECUTE ON DBMS_LOGMNR TO epic_debezium;
+GRANT EXECUTE ON DBMS_LOGMNR_D TO EPIC_DEBEZIUM;
+
+GRANT SELECT ON V_$LOGMNR_LOGS TO EPIC_DEBEZIUM;
+
+GRANT SELECT ON V_$STATNAME TO EPIC_DEBEZIUM;
+GRANT SELECT ON V_$MYSTAT TO EPIC_DEBEZIUM;
+
+GRANT SELECT ON V_$LOGMNR_CONTENTS TO epic_debezium;
+GRANT SELECT ON V_$ARCHIVED_LOG TO epic_debezium;
+
+GRANT SELECT ON V_$LOG TO epic_debezium;
+GRANT SELECT ON V_$LOGFILE TO epic_debezium;
+GRANT SELECT ON V_$LOG_HISTORY TO epic_debezium;
+GRANT SELECT ON V_$DATABASE TO epic_debezium;
+GRANT SELECT ON V_$THREAD TO epic_debezium;
+GRANT SELECT ON V_$PARAMETER TO epic_debezium;
+GRANT SELECT ON V_$NLS_PARAMETERS TO epic_debezium;
+
+GRANT SELECT ON V_$ARCHIVE_DEST_STATUS TO epic_debezium;
+
+
+
+ALTER USER epic_debezium QUOTA UNLIMITED ON USERS;
+
+BEGIN DBMS_LOGMNR_D.BUILD (options => DBMS_LOGMNR_D.STORE_IN_REDO_LOGS); END;
+
+---
+
+ALTER SYSTEM SET UNDO_RETENTION = 3600;
+
+
+SELECT banner FROM v$version WHERE ROWNUM = 1;
+
+---
+
+
+CREATE USER ecommerce IDENTIFIED BY Password123;
+
+GRANT CONNECT, RESOURCE, CREATE VIEW TO ecommerce;
+GRANT UNLIMITED TABLESPACE TO ecommerce;
+
+CREATE TABLE category (
+                          category_id NUMBER(10) PRIMARY KEY,
+                          category_name VARCHAR2(100) NOT NULL,
+                          description VARCHAR2(500),
+                          parent_category_id NUMBER(10),
+                          is_active NUMBER(1) DEFAULT 1,
+                          created_date DATE DEFAULT SYSDATE,
+                          updated_date DATE DEFAULT SYSDATE,
+                          CONSTRAINT fk_parent_category FOREIGN KEY (parent_category_id)
+                              REFERENCES category(category_id),
+                          CONSTRAINT chk_is_active CHECK (is_active IN (0, 1))
+);
+
+CREATE SEQUENCE category_seq
+    START WITH 1
+    INCREMENT BY 1
+    NOCACHE
+    NOCYCLE;
+
+-- Tạo trigger tự động tăng category_id
+CREATE OR REPLACE TRIGGER category_bi
+    BEFORE INSERT ON category
+    FOR EACH ROW
+BEGIN
+    IF :NEW.category_id IS NULL THEN
+        SELECT category_seq.NEXTVAL INTO :NEW.category_id FROM DUAL;
+    END IF;
+END;
+/
+
+SELECT OWNER, TABLE_NAME, TABLE_TYPE
+FROM ALL_ALL_TABLES
+WHERE OWNER = 'ECOMMERCE' AND TABLE_NAME = 'PRODUCT';
+
+CREATE TABLE product (
+                         product_id NUMBER(10) PRIMARY KEY,
+                         product_name VARCHAR2(200) NOT NULL,
+                         category_id NUMBER(10) NOT NULL,
+                         description CLOB,
+                         price NUMBER(12, 2) NOT NULL,
+                         discount_price NUMBER(12, 2),
+                         stock_quantity NUMBER(10) DEFAULT 0,
+                         sku VARCHAR2(50) UNIQUE,
+                         brand VARCHAR2(100),
+                         weight NUMBER(8, 2),
+                         dimensions VARCHAR2(100),
+                         is_active NUMBER(1) DEFAULT 1,
+                         is_featured NUMBER(1) DEFAULT 0,
+                         created_date DATE DEFAULT SYSDATE,
+                         updated_date DATE DEFAULT SYSDATE,
+                         CONSTRAINT fk_category FOREIGN KEY (category_id)
+                             REFERENCES category(category_id) ON DELETE CASCADE,
+                         CONSTRAINT chk_price CHECK (price >= 0),
+                         CONSTRAINT chk_discount_price CHECK (discount_price IS NULL OR discount_price >= 0),
+                         CONSTRAINT chk_stock CHECK (stock_quantity >= 0),
+                         CONSTRAINT chk_product_active CHECK (is_active IN (0, 1)),
+                         CONSTRAINT chk_featured CHECK (is_featured IN (0, 1))
+);
+
+-- Tạo sequence cho product_id
+CREATE SEQUENCE product_seq
+    START WITH 1
+    INCREMENT BY 1
+    NOCACHE
+    NOCYCLE;
+
+-- Tạo trigger tự động tăng product_id
+CREATE OR REPLACE TRIGGER product_bi
+    BEFORE INSERT ON product
+    FOR EACH ROW
+BEGIN
+    IF :NEW.product_id IS NULL THEN
+        SELECT product_seq.NEXTVAL INTO :NEW.product_id FROM DUAL;
+    END IF;
+END;
+/
+
+CREATE INDEX idx_product_category ON product(category_id);
+CREATE INDEX idx_product_name ON product(product_name);
+CREATE INDEX idx_product_price ON product(price);
+CREATE INDEX idx_category_name ON category(category_name);
+
+INSERT INTO category (category_name, description, parent_category_id)
+VALUES ('Điện tử', 'Các sản phẩm điện tử', NULL);
+
+INSERT INTO category (category_name, description, parent_category_id)
+VALUES ('Điện thoại', 'Điện thoại di động', 1);
+
+INSERT INTO category (category_name, description, parent_category_id)
+VALUES ('Laptop', 'Máy tính xách tay', 1);
+
+INSERT INTO category (category_name, description, parent_category_id)
+VALUES ('Thời trang', 'Quần áo và phụ kiện', NULL);
+
+INSERT INTO category (category_name, description, parent_category_id)
+VALUES ('Áo nam', 'Áo dành cho nam', 4);
+
+-- Insert products
+INSERT INTO product (product_name, category_id, description, price, discount_price, stock_quantity, sku, brand)
+VALUES ('iPhone 15 Pro Max', 2, 'Điện thoại iPhone 15 Pro Max 256GB', 29990000, 28500000, 50, 'IP15PM-256', 'Apple');
+
+INSERT INTO product (product_name, category_id, description, price, discount_price, stock_quantity, sku, brand)
+VALUES ('Samsung Galaxy S24 Ultra', 2, 'Samsung Galaxy S24 Ultra 512GB', 31990000, 30000000, 30, 'SS24U-512', 'Samsung');
+
+INSERT INTO product (product_name, category_id, description, price, discount_price, stock_quantity, sku, brand)
+VALUES ('MacBook Pro M3', 3, 'MacBook Pro 14 inch M3 16GB/512GB', 45990000, NULL, 20, 'MBP-M3-512', 'Apple');
+
+INSERT INTO product (product_name, category_id, description, price, discount_price, stock_quantity, sku, brand)
+VALUES ('Dell XPS 15', 3, 'Dell XPS 15 i7 16GB/1TB', 35990000, 34500000, 15, 'DELL-XPS15', 'Dell');
+
+INSERT INTO product (product_name, category_id, description, price, stock_quantity, sku, brand)
+VALUES ('Áo Polo Nam', 5, 'Áo Polo nam cao cấp', 350000, 100, 'POLO-001', 'Basic');
+
+SELECT *
+FROM ECOMMERCE.PRODUCT;
+
+SELECT MIN(FIRST_CHANGE#) FROM (SELECT MIN(FIRST_CHANGE#) AS FIRST_CHANGE# FROM V$LOG UNION SELECT MIN(FIRST_CHANGE#) AS FIRST_CHANGE# FROM V$ARCHIVED_LOG WHERE DEST_ID IN (SELECT DEST_ID FROM V$ARCHIVE_DEST_STATUS WHERE STATUS='VALID' AND TYPE='LOCAL' AND ROWNUM=1) AND STATUS='A');
