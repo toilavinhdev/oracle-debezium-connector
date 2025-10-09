@@ -2,6 +2,12 @@ networks:
   default-network:
     driver: bridge
 
+volumes:
+  oracle-data:
+  rabbitmq-data:
+  rabbitmq-log:
+  debezium-data:
+
 services:
   oracle-xe:
     container_name: ${COMPOSE_PROJECT_NAME}-oracle-xe
@@ -35,8 +41,8 @@ services:
       - "15672:15672"
       - "5672:5672"
     volumes:
-      - ${PWD}/containers/rabbitmq/var/lib/rabbitmq/:/var/lib/rabbitmq/
-      - ${PWD}/containers/rabbitmq/var/log/rabbitmq/:/var/log/rabbitmq/
+      - rabbitmq-data:/var/lib/rabbitmq/
+      - rabbitmq-log:/var/log/rabbitmq/
     networks:
       - default-network
   
