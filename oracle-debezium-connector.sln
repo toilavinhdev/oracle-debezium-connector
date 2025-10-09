@@ -1,0 +1,27 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{429ABD73-F217-4E8B-A420-2A4D6A60B7A9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Catalog.API", "src\Catalog.API\Catalog.API.csproj", "{B1813DA1-1530-4FE3-9611-59FB9B69CBBF}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{B1813DA1-1530-4FE3-9611-59FB9B69CBBF} = {429ABD73-F217-4E8B-A420-2A4D6A60B7A9}
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B1813DA1-1530-4FE3-9611-59FB9B69CBBF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B1813DA1-1530-4FE3-9611-59FB9B69CBBF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B1813DA1-1530-4FE3-9611-59FB9B69CBBF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B1813DA1-1530-4FE3-9611-59FB9B69CBBF}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
